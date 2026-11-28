@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+/* ── Brand tokens ─────────────────────────────────────────────────────────
+   Deep navy, warm ivory, ocean teal, muted champagne and charcoal text, with
+   a signal red for primary actions (the cruise-line convention: navy, white
+   and one bold call-to-action colour). Champagne is decorative on light
+   backgrounds (it fails contrast as text there); use it on navy only. */
+@theme {
+  --color-navy: #102b3f;
+  --color-navy-deep: #0b1f2e;
+  --color-navy-soft: #1d3c53;
+  --color-ivory: #f7f4ee;
+  --color-ivory-deep: #efe9de;
+  --color-sand: #e3dacb;
+  --color-teal: #087f83;
+  --color-teal-deep: #06676a;
+  --color-champagne: #c7a56a;
+  --color-champagne-soft: #e4d3b2;
+  --color-charcoal: #24323b;
+  --color-slate: #4f5d66;
+  --color-alert: #a23b2a;
+  --color-signal: #c8312b;
+  --color-signal-deep: #a5241f;
+
+  /* Headings use the bold sans, as modern cruise sites do; the serif is kept for occasional accents. */
+  --font-display: "Source Sans 3 Variable", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --shadow-soft: 0 1px 2px rgb(16 43 63 / 0.06), 0 8px 24px -12px rgb(16 43 63 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(16 43 63 / 0.06), 0 18px 40px -18px rgb(16 43 63 / 0.35);
+
+  --ease-calm: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@layer base {
+  html {
+    /* Slightly larger base size for comfortable reading by all ages. */
+    font-size: 106.25%; /* 17px */
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    background: var(--color-ivory);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.06;
+    color: var(--color-navy);
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-champagne-soft); color: var(--color-navy); }
+
+  /* Visible, consistent focus for keyboard users. */
+  :focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .on-dark :focus-visible, .on-dark:focus-visible {
+    outline-color: var(--color-champagne);
+  }
+
+  input, select, textarea, button { font: inherit; }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .container-page { padding-inline: 2rem; }
+  }
+
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-teal-deep);
+  }
+  .on-dark .eyebrow { color: var(--color-champagne); }
+
+  /* Buttons: 48px minimum height for comfortable touch targets. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 200ms var(--ease-calm), color 200ms var(--ease-calm),
+      border-color 200ms var(--ease-calm), transform 200ms var(--ease-calm);
+    cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-primary { background: var(--color-signal); color: #fff; }
+  .btn-primary:hover { background: var(--color-signal-deep); }
+  .btn-navy { background: var(--color-navy); color: var(--color-ivory); }
+  .btn-navy:hover { background: var(--color-navy-deep); }
+  .btn-outline { border: 1px solid currentColor; color: var(--color-navy); background: transparent; }
+  .btn-outline:hover { background: var(--color-navy); color: var(--color-ivory); border-color: var(--color-navy); }
+  .btn-light { background: var(--color-ivory); color: var(--color-navy); }
+  .btn-light:hover { background: #fff; }
+  .btn-ghost-light { border: 1px solid rgb(247 244 238 / 0.7); color: var(--color-ivory); }
+  .btn-ghost-light:hover { background: rgb(247 244 238 / 0.12); border-color: var(--color-ivory); }
+
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--color-teal-deep);
+    text-decoration: underline;
+    text-decoration-color: rgb(8 127 131 / 0.35);
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+    transition: text-decoration-color 200ms, gap 200ms var(--ease-calm);
+  }
+  .link-arrow:hover { text-decoration-color: currentColor; gap: 0.6rem; }
+
+  /* Small rounded tags on photo cards (location, duration). */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* Horizontal, swipeable rows of cards. */
+  .snap-row {
+    display: grid;
+    grid-auto-flow: column;
+    gap: 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .snap-row::-webkit-scrollbar { display: none; }
+  .snap-row > * { scroll-snap-align: start; }
+
+  .rule-champagne {
+    display: block;
+    width: 3rem;
+    height: 1px;
+    background: var(--color-champagne);
+  }
+
+  /* Form controls */
+  .field-label { display: block; font-weight: 600; color: var(--color-navy); margin-bottom: 0.35rem; }
+  .field-hint { display: block; font-size: 0.9rem; color: var(--color-slate); margin-top: 0.3rem; }
+  .field-error { display: flex; gap: 0.4rem; font-size: 0.92rem; color: var(--color-alert); margin-top: 0.35rem; font-weight: 600; }
+  .control {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.65rem 0.85rem;
+    background: #fff;
+    border: 1px solid #b9b0a1;
+    border-radius: 2px;
+    color: var(--color-charcoal);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .control:hover { border-color: var(--color-slate); }
+  .control:focus { outline: none; border-color: var(--color-teal); box-shadow: 0 0 0 3px rgb(8 127 131 / 0.25); }
+  .control[aria-invalid="true"] { border-color: var(--color-alert); }
+  select.control {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23102B3F' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+  }
+}
+
+/* Gentle entrance for the hero only. Content is visible without it. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-up { animation: reveal-up 900ms var(--ease-calm) both; }
+  .reveal-up-delay { animation: reveal-up 900ms 140ms var(--ease-calm) both; }
+  .reveal-up-delay-2 { animation: reveal-up 900ms 280ms var(--ease-calm) both; }
+  .photo-zoom { transition: transform 900ms var(--ease-calm); }
+  .group:hover .photo-zoom { transform: scale(1.035); }
+}
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Keep the fixed mobile enquiry bar from covering the end of the page. */
+@media (max-width: 1023.98px) {
+  body:has(.mobile-enquiry-bar) { padding-bottom: 4.75rem; }
+}

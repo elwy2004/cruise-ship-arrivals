@@ -1,0 +1,254 @@
+// Cruise Ship Arrivals CMS — PostgreSQL schema (Prisma 7).
+//
+// Content design: every editable item is an `Entry` of a given `type`
+// (excursion, port, post, faq, testimonial, page, home, nile, settings,
+// navigation). Each entry keeps its working copy in `draft` and the live copy
+// in `published`, so drafts never reach the public site. `version` increases
+// on every save and is used to detect conflicting edits. Per-type JSON shapes
+// are validated in src/cms/schemas.ts before anything is written.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum EntryStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// ── Authentication (Better Auth tables) ─────────────────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          Role      @default(VIEWER)
+  disabled      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// ── Content ─────────────────────────────────────────────────────────────────
+
+model Entry {
+  id          String      @id @default(cuid())
+  type        String
+  /// URL slug for routable types; a fixed key ("main") for singletons.
+  slug        String
+  /// Slug of the live (published) version; the public site looks entries up by this.
+  publishedSlug String?
+  status      EntryStatus @default(DRAFT)
+  /// Order within its type, for lists such as FAQs and navigation.
+  sortOrder   Int         @default(0)
+  draft       Json
+  published   Json?
+  /// True when the draft differs from the published copy.
+  hasChanges  Boolean     @default(true)
+  version     Int         @default(1)
+  publishedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  createdById String?
+  updatedById String?
+  revisions   Revision[]
+  mediaUses   MediaUsage[]
+
+  @@index([type, status, deletedAt])
+  @@index([type, sortOrder])
+  @@index([deletedAt])
+  @@index([type, publishedSlug])
+}
+
+/// Slug uniqueness among live (non-deleted) entries is enforced in code and by
+/// a partial unique index created in the migration: (type, slug) WHERE deletedAt IS NULL.
+
+model Revision {
+  id        String   @id @default(cuid())
+  entryId   String
+  entry     Entry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  version   Int
+  data      Json
+  /// "save", "publish", "restore" or "import".
+  kind      String
+  createdAt DateTime @default(now())
+  userId    String?
+
+  @@index([entryId, createdAt])
+}
+
+model Media {
+  id           String       @id @default(cuid())
+  /// Public URL: an external URL (Unsplash), a static /photos path, or uploaded storage.
+  url          String
+  /// Storage key for uploaded files (null for external or static files).
+  storageKey   String?
+  storage      String       @default("external")
+  filename     String
+  mimeType     String
+  size         Int          @default(0)
+  width        Int?
+  height       Int?
+  /// { en, it, es } alt text.
+  alt          Json
+  /// { en, it, es } location or caption.
+  caption      Json
+  photographer String?
+  sourceUrl    String?
+  license      String       @default("Owned")
+  /// CSS object-position for consistent crops, e.g. "50% 40%".
+  position     String?
+  deletedAt    DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  uploadedById String?
+  usages       MediaUsage[]
+
+  @@index([deletedAt, createdAt])
+}
+
+/// Where each media item is used, rebuilt whenever an entry is saved.
+model MediaUsage {
+  mediaId String
+  entryId String
+  media   Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, entryId])
+  @@index([entryId])
+}
+
+model Redirect {
+  id        String   @id @default(cuid())
+  /// Path without language prefix, e.g. "/shore-excursions/old-slug".
+  fromPath  String   @unique
+  toPath    String
+  permanent Boolean  @default(true)
+  createdAt DateTime @default(now())
+  createdById String?
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  userEmail  String?
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+// ── Payments ────────────────────────────────────────────────────────────────
+
+enum PaymentStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+/// A payment link an admin creates for a quoted price and sends to a guest.
+/// The guest pays by card through the payment provider; the provider's signed
+/// callback is the only thing that marks a link as paid.
+model PaymentLink {
+  id            String        @id @default(cuid())
+  /// Secret, unguessable part of the public URL /pay/<token>.
+  token         String        @unique
+  guestName     String
+  guestEmail    String
+  guestPhone    String?
+  /// What the guest is paying for, shown on the payment page.
+  description   String
+  /// Amount in the smallest unit (cents).
+  amountCents   Int
+  currency      String
+  /// "full" or "deposit".
+  kind          String        @default("full")
+  status        PaymentStatus @default(OPEN)
+  expiresAt     DateTime
+  paidAt        DateTime?
+  /// The provider's order and transaction ids, for matching with its dashboard.
+  providerOrderId String?
+  providerTxnId   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  createdById   String?
+
+  @@index([status, createdAt])
+}
